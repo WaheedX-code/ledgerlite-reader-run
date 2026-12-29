@@ -2,6 +2,10 @@ import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import { getCurrentUser } from "@/lib/auth";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+
 export default async function DashboardLayout({
   children,
 }: {
@@ -31,7 +35,7 @@ export default async function DashboardLayout({
               )}
             </nav>
           </div>
-          <UserButton afterSignOutUrl="/" />
+          <UserButton />
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-10">{children}</main>
