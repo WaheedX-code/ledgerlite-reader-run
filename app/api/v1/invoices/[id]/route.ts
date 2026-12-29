@@ -16,7 +16,8 @@ import { prisma } from "@/lib/prisma";
  *    real deployment (this demo stores it plain for simplicity — call that
  *    out explicitly in the Project 3 writeup as a known simplification).
  */
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const apiKey = req.headers.get("x-api-key");
   const user = await getUserByApiKey(apiKey);
 
