@@ -1,0 +1,19 @@
+{
+  "$schema": "npm-audit-exceptions",
+  "exceptions": [
+    {
+      "expires": "2027-01-08",
+      "ghsa": "GHSA-mrhx-c7xc-m3w5",
+      "installed": "3.25.76",
+      "package": "zod",
+      "reason": "The fix is zod 4.6.7, a major-version upgrade (zod 3.x -> 4.x) that needs its own review and test pass - tracked as the remaining half of TICKET-P2-01; the Next.js and Clerk half closed in Project 1 setup. Exposure: Zod validates API request bodies, so an oversized JSON body reaches the validator; there is no request-size limit in the app today. Time-boxed acceptance until the upgrade or the expiry date.",
+      "revertCondition": "TICKET-P2-01 closed (zod upgraded to >= 4.6.7 in Step 12)",
+      "severity": "high",
+      "title": "Zod can exhaust memory while validating oversized constrained collections"
+    }
+  ],
+  "policy": "Only the GHSA IDs listed here may pass the gate at high or critical severity. Anything else at high or critical fails the build. An entry expires on its 'expires' date or when its 'revertCondition' is met, whichever comes first - after that the gate fails on that advisory until the entry is removed or re-reviewed. Never extend an expiry without a fresh review.",
+  "reviewed": "2026-12-31",
+  "reviewedBy": "Adebayo (engineer) - review only; exceptions are reviewed before merge under the Step 6 override process, by a second engineer where one exists, or by delayed self-review where you work solo"
+}
+
