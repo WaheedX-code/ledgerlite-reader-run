@@ -1,0 +1,97 @@
+name: Security
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+  pull-requests: write
+
+jobs:
+  secret-scan:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history required for Gitleaks)
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No GITLEAKS_LICENSE needed - this repo is on a personal account,
+          # not an organization; the free tier covers this per Gitleaks'
+          # own licensing terms (org accounts need a license, individual
+          # accounts do not).
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Run Semgrep - blocking rules (ERROR severity)
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config .semgrep/ledgerlite-rules.yml \
+            --severity ERROR \
+            --error \
+            --sarif --output semgrep-blocking.sarif
+      - name: Run Semgrep - advisory rules (WARNING severity, non-blocking)
+        if: always()
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config .semgrep/ledgerlite-rules.yml \
+            --severity WARNING \
+            --sarif --output semgrep-warning.sarif || true
+      - name: Upload SARIF (blocking findings)
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@99df26d4f13ea111d4ec1a7dddef6063f76b97e9
+        with:
+          sarif_file: semgrep-blocking.sarif
+          category: semgrep-blocking
+      - name: Upload SARIF (advisory findings)
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@99df26d4f13ea111d4ec1a7dddef6063f76b97e9
+        with:
+          sarif_file: semgrep-warning.sarif
+          category: semgrep-warning
+      - name: Upload SARIF reports as artifacts
+        if: always()
+        uses: actions/upload-artifact@08396203c179e13c71b9754ce3472ed71842eec0
+        with:
+          name: semgrep-sarif-reports
+          path: |
+            semgrep-blocking.sarif
+            semgrep-warning.sarif
+          retention-days: 90
+
+
+  sbom:
+    name: SBOM generation (CycloneDX)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: ledgerlite-sbom.cdx.json
+          upload-artifact: true
+          artifact-name: ledgerlite-sbom
+
