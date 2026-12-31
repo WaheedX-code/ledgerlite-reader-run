@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getCurrentUser,
-  isAdmin,
-  assertOwnerOrAdmin,
+  getCurrentUser,  assertOwnerOrAdmin,
   UnauthenticatedError,
   ForbiddenError,
 } from "@/lib/auth";
@@ -50,7 +48,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     }
 
     if (
-      !isAdmin(user) &&
+      user.role !== "ADMIN" &&
       !isLegalInvoiceStatusTransition(invoice.status, parsed.data.status)
     ) {
       return NextResponse.json(
