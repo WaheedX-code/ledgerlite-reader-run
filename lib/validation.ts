@@ -43,3 +43,29 @@ export function escapeForNonJsxOutput(value: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+export type InvoiceStatus = z.infer<typeof updateInvoiceStatusSchema>["status"];
+
+export const LEGAL_INVOICE_STATUS_TRANSITIONS: Record<
+  InvoiceStatus,
+  readonly InvoiceStatus[]
+> = {
+  draft: ["sent"],
+  sent: ["paid"],
+  paid: [],
+};
+
+export function isLegalInvoiceStatusTransition(
+  currentStatus: string,
+  newStatus: InvoiceStatus
+): boolean {
+  if (currentStatus === newStatus) return false;
+  if (
+    currentStatus !== "draft" &&
+    currentStatus !== "sent" &&
+    currentStatus !== "paid"
+  ) {
+    return false;
+  }
+  return LEGAL_INVOICE_STATUS_TRANSITIONS[currentStatus].includes(newStatus);
+}

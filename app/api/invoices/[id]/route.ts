@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getCurrentUser,
+  isAdmin,
   assertOwnerOrAdmin,
   UnauthenticatedError,
   ForbiddenError,
 } from "@/lib/auth";
-import { updateInvoiceStatusSchema } from "@/lib/validation";
+import { updateInvoiceStatusSchema, isLegalInvoiceStatusTransition } from "@/lib/validation";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -46,6 +47,16 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     const parsed = updateInvoiceStatusSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+
+    if (
+      !isAdmin(user) &&
+      !isLegalInvoiceStatusTransition(invoice.status, parsed.data.status)
+    ) {
+      return NextResponse.json(
+        { error: `Cannot change status from '${invoice.status}' to '${parsed.data.status}'` },
+        { status: 400 }
+      );
     }
 
     const updated = await prisma.invoice.update({
