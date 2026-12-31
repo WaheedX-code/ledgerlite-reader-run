@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "./prisma";
 import type { User } from "@prisma/client";
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 
 /**
  * AUTHORIZATION — single source of truth.
@@ -21,16 +22,25 @@ export async function getCurrentUser(): Promise<User> {
   const { userId } = await auth();
   if (!userId) throw new UnauthenticatedError("No active session");
 
-  const user = await prisma.user.upsert({
-    where: { id: userId },
-    update: {},
-    create: {
-      id: userId,
-      email: `${userId}@placeholder.local`, // replaced by a Clerk webhook in production; see README
-      role: "MEMBER",
-    },
-  });
-  return user;
+  try {
+    const user = await prisma.user.upsert({
+      where: { id: userId },
+      update: {},
+      create: {
+        id: userId,
+        email: `${userId}@placeholder.local`,
+        role: "MEMBER",
+      },
+    });
+    return user;
+  } catch (e) {
+    if (e instanceof PrismaClientKnownRequestError && e.code === "P2002") {
+      const existing = await prisma.user.findUnique({ where: { id: userId } });
+      if (existing) return existing;
+      throw e;
+    }
+    throw e;
+  }
 }
 
 export function requireAdmin(user: User) {
